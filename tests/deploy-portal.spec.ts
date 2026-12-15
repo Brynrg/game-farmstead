@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, cpSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
+import { mkdtempSync, cpSync, mkdirSync, writeFileSync, rmSync, realpathSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 
@@ -64,7 +64,7 @@ test.describe("deploy-portal.mjs", () => {
 
     const output = execFileSync("node", [deployScript], { encoding: "utf-8" });
     expect(output).toContain("FAKE INGEST OK");
-    expect(output).toContain(`Ingesting this game into ${portalDir}`);
+    expect(output).toContain(`Ingesting this game into ${realpathSync(portalDir)}`);
   });
 
   test("fails when no portal is found", () => {

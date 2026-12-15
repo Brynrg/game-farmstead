@@ -1,13 +1,13 @@
 {
-  "slug": "__SLUG__",
-  "title": "__TITLE__",
-  "description": "__DESCRIPTION__",
+  "slug": "farmstead",
+  "title": "Farmstead",
+  "description": "A cozy farm simulator: four seasons, three crops, hungry hens, and a tight little economy.",
   "framework": "vite",
   "category": "arcade",
   "supportsMobile": true,
   "version": "0.1.0",
-  "emoji": "🎮",
+  "emoji": "🌾",
   "entry": "index.html",
   "buildCommand": "npm run build",
-  "repo": "Brynrg/__SLUG__"
+  "repo": "Brynrg/farmstead"
 }

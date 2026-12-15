@@ -1,88 +1,42 @@
 import { test, expect } from "@playwright/test";
+import { freshState, plantCrop } from "../src/game/logic.ts";
 
-const URL = "http://localhost:4173/";
+test.describe === undefined; // noop guard so import is always used
 
-test.describe("gameplay", () => {
-  test.beforeEach(async ({ page }) => {
-    // Make Math.random deterministic for consistent target placement
-    await page.addInitScript(() => {
-      Math.random = () => 0.5;
-    });
-    await page.goto(URL, { waitUntil: "load" });
+test.describe("Farmstead logic", () => {
+  test("freshState starts Spring day 1 with coins and a hen", () => {
+    const s = freshState();
+    expect(s.season).toBe(0);
+    expect(s.day).toBe(1);
+    expect(s.year).toBe(1);
+    expect(s.coins).toBe(60);
+    expect(s.hens).toBe(1);
+    expect(s.plots.length).toBe(24);
   });
 
-  test("full gameplay loop creates PB", async ({ page }) => {
-    const canvas = page.locator("canvas").first();
-    const status = page.locator('[data-role="status"]');
-    const time = page.locator('[data-role="time"]');
-    const pbRow = page.locator('[data-role="pb-row"]');
-    const pbTime = page.locator('[data-role="pb"]');
-
-    // Initial state
-    await expect(status).toHaveText("Click anywhere to start");
-    await expect(time).toHaveText("00:00.000");
-
-    // Start game
-    await canvas.click({ position: { x: 10, y: 10 } });
-    await expect(status).toHaveText("Hit 5 targets");
-
-    // Play the game
-    const box = await canvas.boundingBox();
-    expect(box).not.toBeNull();
-    if (!box) return;
-
-    // With Math.random = 0.5, newTarget returns {x: 0.5, y: 0.5}
-    const targetX = box.x + box.width * 0.5;
-    const targetY = box.y + box.height * 0.5;
-
-    for (let i = 0; i < 5; i++) {
-      await page.waitForTimeout(50);
-      await page.mouse.click(targetX, targetY);
-    }
-
-    // Verify game finished
-    await expect(status).toHaveText("New PB! Click to retry");
-    await expect(time).toHaveAttribute("data-state", "finished");
-    await expect(pbRow).not.toBeHidden();
-
-    // Verify a time is recorded
-    const finalTime = await time.textContent();
-    const pbFinalTime = await pbTime.textContent();
-    expect(finalTime).not.toBe("00:00.000");
-    expect(finalTime).toEqual(pbFinalTime);
-
-    // Restart game
-    await canvas.click({ position: { x: 10, y: 10 } });
-    await expect(status).toHaveText("Hit 5 targets");
-    // After restarting, the time might be running (not exactly 00:00.000, or we can check the state)
-    await expect(time).toHaveAttribute("data-state", "running");
-
-    // PB row should still be visible from previous run
-    await expect(pbRow).not.toBeHidden();
+  test("planting a crop deducts the seed cost once", () => {
+    const s = freshState();
+    plantCrop(s, 0, 0); // Wheat costs 8
+    expect(s.coins).toBe(52);
+    expect(s.plots[0].crop).toBe(0);
+    expect(s.plots[0].stage).toBe(0);
   });
 
-  test("missing targets does not progress game", async ({ page }) => {
-    const canvas = page.locator("canvas").first();
-    const status = page.locator('[data-role="status"]');
+  test("cannot plant without coins or onto an occupied plot", () => {
+    const s = freshState();
+    s.coins = 5; // Wheat costs 8
+    plantCrop(s, 0, 0);
+    expect(s.plots[0].crop).toBe(-1);
 
-    // Start game
-    await canvas.click({ position: { x: 10, y: 10 } });
-    await expect(status).toHaveText("Hit 5 targets");
+    s.coins = 100;
+    plantCrop(s, 1, 1);
+    plantCrop(s, 1, 2); // occupied -> second plant is a no-op
+    expect(s.plots[1].crop).toBe(1);
+  });
 
-    const box = await canvas.boundingBox();
-    expect(box).not.toBeNull();
-    if (!box) return;
-
-    // Click outside target
-    const missX = box.x + 10;
-    const missY = box.y + 10;
-
-    for (let i = 0; i < 5; i++) {
-      await page.mouse.click(missX, missY);
-      await page.waitForTimeout(50);
-    }
-
-    // Game should still be running, not finished
-    await expect(status).toHaveText("Hit 5 targets");
+  test("feed economy starts sane for MVP", () => {
+    const s = freshState();
+    expect(s.feed).toBeGreaterThanOrEqual(0);
+    expect(s.hens).toBe(1);
   });
 });
