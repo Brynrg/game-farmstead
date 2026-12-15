@@ -9,5 +9,7 @@
   "emoji": "🌾",
   "entry": "index.html",
   "buildCommand": "npm run build",
-  "repo": "Brynrg/farmstead"
+  "repo": "Brynrg/game-farmstead",
+  "assetsDocumented": true,
+  "assetLicenseSummary": "Background and hen sprite generated for this game with FLUX.2 klein 4B (Apache-2.0); see ASSETS.md."
 }
