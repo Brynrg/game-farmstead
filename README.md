@@ -1,85 +1,46 @@
-# speedrungames-game-template
+# Farmstead
 
-Vite + TypeScript starter for games that ship on [speedrungames.net](https://speedrungames.net).
+A tiny farm simulator that ships on [speedrungames.net](https://speedrungames.net/games/farmstead/).
 
-What you get out of the box:
+Plant crops on a 6×4 plot grid, water them, harvest when ripe, and keep hens
+for eggs. Four seasons change the growth rate and bring rain; there is no
+weather menu to fiddle with. Buy feed, sell eggs, survive the winter.
 
-- **Canvas game loop** with deltaTime, DPR-aware resize
-- **Millisecond-precision speedrun timer** with pause/resume, splits, finish
-- **Personal-best persistence** via `localStorage`
-- **HUD overlay** (time, PB, status)
-- **CI** that typechecks, builds, and verifies relative paths on every PR
-- **Netlify config** that just works — push to `main`, get a live site
+## Controls
 
-A playable demo (click N targets as fast as you can) ships in the template so a new repo deploys to a working game on day one.
+- Tap a plot to plant the selected crop; tap again to water it; tap a ripe crop to harvest.
+- Crop chips (or keys `1` / `2` / `3`) pick Wheat, Carrot or Pumpkin and show each seed cost.
+- Buttons: Water, Next Day, Buy Feed, Sell Eggs, Start fresh. Keys `Enter` / `Space` also advance the day.
+- A one-time how-to overlay appears on first load; tap anywhere to dismiss it (remembered via localStorage).
 
-## Quickstart
+Progress (coins, hens, feed, eggs, plots) persists in `localStorage` under the `farmstead` slug.
+
+## Dev commands
 
 ```bash
-# 1. Create your game repo from this template:
-gh repo create Brynrg/game-<slug> --public \
-  --template Brynrg/speedrungames-game-template --clone
-cd game-<slug>
-npm install
-
-# 2. Set the storage namespace.
-# In src/storage.ts, replace SLUG = "REPLACE_ME" with your slug.
-
-# 3. Build your game in src/main.ts (replace the gameplay section).
-
-# 4. Run locally.
-npm run dev   # → http://localhost:5173
-
-# 5. Push to main. CI runs (typecheck, build, path lint).
-# 6. Connect to Netlify (one-time): netlify.com → Add new site → import this repo → Deploy.
-# 7. In Brynrg/speedrungames, add one entry to apps/web/src/lib/games.data.json with proxyTo.
-
-# After that: every push to main on this repo updates the live game on speedrungames.net.
+npm ci            # or npm ci
+npm run dev           # http://localhost:5173
+npm run build         # → dist/
+npm run typecheck
+npm run lint:paths    # relative-path check over dist/
+npm test              # Playwright suite against `vite preview` (needs `npm run build` first)
 ```
 
-See [AGENTS.md](AGENTS.md) for the full build playbook and API quick references.
+## Deploy
 
-## Stack
-
-| | |
-|---|---|
-| Language | TypeScript (strict) |
-| Bundler | Vite 5 |
-| Runtime | Node 22 (CI + Netlify) |
-| Host | Netlify (per-game site) |
-| Lint | Built-in path check (`scripts/check-relative-paths.mjs`) |
+Push to `main`. `.github/workflows/deploy.yml` reads `game.manifest.json` and calls the portal's reusable deploy workflow — CI + the preview must pass, then a portal PR auto-merges. Don't copy files into the portal by hand.
 
 ## Layout
 
 ```
-.
-├── src/
-│   ├── main.ts            # Entry — replace gameplay section
-│   ├── game.ts            # Canvas + rAF loop
-│   ├── speedrun.ts        # Timer, splits, formatTime
-│   ├── storage.ts         # PB persistence (CHANGE SLUG!)
-│   ├── ui.ts              # HUD overlay
-│   └── styles.css
-├── scripts/
-│   └── check-relative-paths.mjs
-├── .github/workflows/ci.yml
-├── index.html
-├── vite.config.ts          # base: "./" — required
-├── tsconfig.json
-└── netlify.toml
+src/main.ts            # Entry: game wiring, input, HUD
+src/game/logic.ts      # Pure state transitions
+src/game/render.ts     # Canvas drawing, layout, button/chip geometry
+src/game/save.ts       # localStorage load/save/clear
+src/game/types.ts      # Seasons, crops, hen economy constants
+public/assets/         # farm-bg.png, hen.png (see ASSETS.md)
+tests/                 # Playwright specs: logic, layout, asset headers, smoke
+scripts/               # check-relative-paths.mjs, deploy-portal.mjs
 ```
 
-## Going plain-static (no bundler)
-
-Some games (Phaser, hand-rolled HTML+JS) don't need Vite. To switch:
-
-1. Move your `index.html` and assets to the repo root.
-2. In `netlify.toml`, comment out `command` and set `publish = "."`.
-3. Delete `src/`, `vite.config.ts`, `tsconfig.json`, and the build steps from CI.
-
-Keep all asset paths relative (`./foo.png`).
-
-## See also
-
-- Umbrella repo: [Brynrg/speedrungames](https://github.com/Brynrg/speedrungames)
-- Speedrungames playbook: [Brynrg/speedrungames/AGENTS.md](https://github.com/Brynrg/speedrungames/blob/main/AGENTS.md)
+See [AGENTS.md](AGENTS.md) for the full template playbook.

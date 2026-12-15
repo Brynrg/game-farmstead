@@ -16,7 +16,7 @@ import {
   waterPlot,
 } from "./game/logic.ts";
 import { clearState, loadState, saveState } from "./game/save.ts";
-import { actionButtons, computeLayout, draw, plotAt } from "./game/render.ts";
+import { actionButtons, computeLayout, cropChips, draw, plotAt } from "./game/render.ts";
 
 // Must match game.manifest.json#slug.
 const SLUG: string = "farmstead";
@@ -68,11 +68,41 @@ function persist(): void {
 }
 
 // ─── Input ──────────────────────────────────────────────────────────────────
+// Crop chosen with the 1/2/3 keys or the chips drawn below the buttons.
+let selectedCrop = 0;
+// First-run hint: dismissed state lives in the same localStorage as the save.
+const HINT_KEY = `${SLUG}:hint-dismissed`;
+let showHint = true;
+try {
+  showHint = localStorage.getItem(HINT_KEY) !== "1";
+} catch {
+  /* storage disabled — hint just always shows */
+}
+
+function dismissHint(): void {
+  showHint = false;
+  try {
+    localStorage.setItem(HINT_KEY, "1");
+  } catch {
+    /* noop */
+  }
+}
+
 canvas.addEventListener("pointerdown", (e) => {
   const rect = canvas.getBoundingClientRect();
   const px = ((e.clientX - rect.left) / rect.width) * canvas.width;
   const py = ((e.clientY - rect.top) / rect.height) * canvas.height;
 
+  if (showHint) {
+    dismissHint();
+    return;
+  }
+  cropChips(canvas.width, canvas.height).forEach((c, i) => {
+    if (px >= c.x && px <= c.x + c.w && py >= c.y && py <= c.y + c.h) {
+      selectedCrop = i;
+      return;
+    }
+  });
   for (const b of actionButtons(canvas.width, canvas.height)) {
     if (px >= b.x && px <= b.x + b.w && py >= b.y && py <= b.y + b.h) {
       onButton(b.label);
@@ -84,17 +114,21 @@ canvas.addEventListener("pointerdown", (e) => {
 });
 
 window.addEventListener("keydown", (e) => {
+  if (showHint) {
+    dismissHint();
+    return;
+  }
   if (e.key === "Enter" || e.key === " ") endOfDay();
+  if (e.key === "1") selectedCrop = 0;
+  if (e.key === "2") selectedCrop = 1;
+  if (e.key === "3") selectedCrop = 2;
 });
-
-let selectedCrop = 0;
 
 function onTapPlot(idx: number): void {
   const plot = state.plots[idx];
   if (!plot) return;
   if (plot.crop === -1) {
     plantCrop(state, idx, selectedCrop);
-    selectedCrop = (selectedCrop + 1) % CROPS.length;
   } else if (plot.stage >= CROPS[plot.crop].stages) {
     const name = CROPS[plot.crop].name;
     const gain = harvestPlot(state, idx);
@@ -141,7 +175,7 @@ const game = new Game(canvas);
 
 game.onUpdate((g) => update(g.dt * 1000));
 game.onDraw(({ ctx, width, height }) =>
-  draw(ctx, width, height, state, flashMs > 0 ? flash : ""),
+  draw(ctx, width, height, state, flashMs > 0 ? flash : "", selectedCrop, showHint),
 );
 
 game.start();
